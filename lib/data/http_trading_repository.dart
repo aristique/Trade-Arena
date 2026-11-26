@@ -1,10 +1,12 @@
 import 'api_client.dart';
 import 'models.dart';
+import 'order_history_repository.dart';
 import 'result.dart';
 import 'trading_json.dart';
 import 'trading_repository.dart';
 
-class HttpTradingRepository implements TradingRepository {
+class HttpTradingRepository
+    implements TradingRepository, OrderHistoryRepository {
   HttpTradingRepository(this.api);
   final ApiClient api;
 
@@ -14,12 +16,14 @@ class HttpTradingRepository implements TradingRepository {
     T Function(Map<String, dynamic>) decode, {
     OrderDraft? draft,
     int status = 200,
+    Map<String, String>? query,
   }) async {
     final result = await api.send(
       method,
       path,
       body: draft == null ? null : draftToJson(draft),
       expected: [status],
+      query: query,
     );
     switch (result) {
       case Err(:final msg):
@@ -63,4 +67,21 @@ class HttpTradingRepository implements TradingRepository {
   @override
   Future<Result<TradingSnapshot>> resetPortfolio() =>
       _request('POST', '/portfolio/reset', snapshotFromJson);
+
+  @override
+  Future<Result<OrderPage>> fetchOrders({
+    int page = 1,
+    int limit = 20,
+    String search = '',
+  }) => _request(
+    'GET',
+    '/orders',
+    (json) => OrderPage(
+      items: (json['items'] as List)
+          .map((item) => orderFromJson(item as Map<String, dynamic>))
+          .toList(),
+      total: json['total'] as int,
+    ),
+    query: {'page': '$page', 'limit': '$limit', 'search': search},
+  );
 }

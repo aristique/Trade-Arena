@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/api_client.dart';
 import 'data/http_trading_repository.dart';
+import 'data/order_history_repository.dart';
 import 'data/token_store.dart';
 import 'data/trading_repository.dart';
 import 'models/auth_model.dart';
@@ -27,6 +28,7 @@ Future<void> main() async {
   final auth = AuthModel(api, PreferencesTokenStore(SharedPreferencesAsync()));
   await auth.restore();
   final appRouter = createRouter(auth: auth);
+  final repository = HttpTradingRepository(api);
   runApp(
     MultiProvider(
       providers: [
@@ -35,7 +37,8 @@ Future<void> main() async {
           lazy: false,
           dispose: (_, value) => value.close(),
         ),
-        Provider<TradingRepository>(create: (_) => HttpTradingRepository(api)),
+        Provider<TradingRepository>.value(value: repository),
+        Provider<OrderHistoryRepository>.value(value: repository),
         ChangeNotifierProvider(create: (_) => auth),
       ],
       child: _SessionApp(routerConfig: appRouter),

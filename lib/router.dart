@@ -7,6 +7,7 @@ import 'screens/login_screen.dart';
 import 'screens/market_screen.dart';
 import 'screens/news_screen.dart';
 import 'screens/order_screen.dart';
+import 'screens/order_history_screen.dart';
 import 'screens/portfolio_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/register_screen.dart';
@@ -54,7 +55,13 @@ GoRouter createRouter({AuthModel? auth}) => GoRouter(
             GoRoute(
               path: '/portfolio',
               builder: (context, state) => const PortfolioScreen(),
-              routes: [_assetRoute()], // /portfolio/a_aapl
+              routes: [
+                GoRoute(
+                  path: 'history',
+                  builder: (_, _) => const OrderHistoryScreen(),
+                ),
+                _assetRoute(),
+              ],
             ),
           ],
         ),

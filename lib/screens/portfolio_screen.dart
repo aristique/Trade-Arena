@@ -28,6 +28,11 @@ class PortfolioScreen extends StatelessWidget {
               title: const Text('Портфель'),
               actions: [
                 IconButton(
+                  tooltip: 'История ордеров',
+                  icon: const Icon(Icons.history),
+                  onPressed: () => context.push('/portfolio/history'),
+                ),
+                IconButton(
                   tooltip: 'Обновить данные',
                   onPressed: () => model.load(),
                   icon: const Icon(Icons.refresh),
