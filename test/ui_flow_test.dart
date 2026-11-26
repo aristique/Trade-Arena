@@ -11,11 +11,47 @@ import 'package:provider/provider.dart';
 import 'support/mock_trading_repository.dart';
 
 import 'package:trade_arena/data/trading_repository.dart';
+import 'package:trade_arena/data/order_history_repository.dart';
+import 'package:trade_arena/data/models.dart';
+import 'package:trade_arena/data/result.dart';
 import 'package:trade_arena/main.dart';
 import 'package:trade_arena/models/trading_model.dart';
 import 'package:trade_arena/router.dart';
 
 const capture = bool.fromEnvironment('CAPTURE_L4');
+
+class _HistoryRepository implements OrderHistoryRepository {
+  @override
+  Future<Result<OrderPage>> fetchOrders({
+    int page = 1,
+    int limit = 20,
+    String search = '',
+  }) async {
+    final count = search.isEmpty ? 27 : 3;
+    final offset = (page - 1) * limit;
+    return Ok(
+      OrderPage(
+        total: count,
+        items: [
+          for (var i = offset; i < count && i < offset + limit; i++)
+            Order(
+              id: '${search.isEmpty ? '' : 'filtered_'}$i',
+              userId: 'u_1',
+              assetId: 'a_aapl',
+              side: OrderSide.buy,
+              type: OrderType.limit,
+              quantity: 1,
+              limitPrice: 10,
+              fee: .01,
+              status: OrderStatus.pending,
+              createdAt: DateTime.utc(2026, 11, 27),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 final boundaryKey = GlobalKey();
 
 Future<void> screenshot(WidgetTester tester, String name) async {
@@ -47,6 +83,7 @@ Future<void> start(
       providers: [
         Provider<TradingRepository>.value(value: repo),
         Provider<MockTradingRepository>.value(value: repo),
+        Provider<OrderHistoryRepository>(create: (_) => _HistoryRepository()),
         ChangeNotifierProvider(create: (_) => model),
       ],
       child: RepaintBoundary(key: boundaryKey, child: const TradeArenaApp()),
@@ -61,6 +98,36 @@ Future<void> requestDone(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('Новый поиск показывает первые строки после прокрутки истории', (
+    tester,
+  ) async {
+    final repo = MockTradingRepository();
+    final model = TradingModel(repo);
+    unawaited(model.load());
+    await start(tester, repo, model);
+    await requestDone(tester);
+    router.go('/portfolio/history');
+    await tester.pumpAndSettle();
+    expect(find.text('Загружено 20 из 27'), findsOneWidget);
+    for (var i = 0; i < 12; i++) {
+      await tester.drag(
+        find.byKey(const ValueKey('order-history-list')),
+        const Offset(0, -500),
+      );
+      await tester.pumpAndSettle();
+      if (find.text('Загружено 27 из 27').evaluate().isNotEmpty) break;
+    }
+    expect(find.text('Загружено 27 из 27'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'AAPL');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(find.text('Загружено 3 из 3'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('filtered_0')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
   setUpAll(() async {
     // UI проверяется с настоящими шрифтами и без сохранения снимков.
     // Иначе Ahem меняет размеры текста и даёт ложные ошибки вёрстки.

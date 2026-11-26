@@ -18,8 +18,26 @@ class OrderHistoryScreen extends StatelessWidget {
   );
 }
 
-class _HistoryContent extends StatelessWidget {
+class _HistoryContent extends StatefulWidget {
   const _HistoryContent();
+  @override
+  State<_HistoryContent> createState() => _HistoryContentState();
+}
+
+class _HistoryContentState extends State<_HistoryContent> {
+  final _scroll = ScrollController(keepScrollOffset: false);
+
+  Future<void> _load({String? search}) async {
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    await context.read<OrderHistoryModel>().load(search: search);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final model = context.watch<OrderHistoryModel>();
@@ -29,7 +47,7 @@ class _HistoryContent extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: 'Обновить историю',
-            onPressed: () => model.load(),
+            onPressed: () => _load(),
             icon: const Icon(Icons.refresh),
           ),
         ],
@@ -44,7 +62,7 @@ class _HistoryContent extends StatelessWidget {
                 prefixIcon: Icon(Icons.search),
               ),
               textInputAction: TextInputAction.search,
-              onSubmitted: (query) => model.load(search: query),
+              onSubmitted: (query) => _load(search: query),
             ),
           ),
           if (!model.loading)
@@ -56,10 +74,11 @@ class _HistoryContent extends StatelessWidget {
             child: model.loading
                 ? const Center(child: CircularProgressIndicator())
                 : model.error != null && model.items.isEmpty
-                ? ErrorView(message: model.error!, onRetry: () => model.load())
+                ? ErrorView(message: model.error!, onRetry: () => _load())
                 : model.items.isEmpty
                 ? const Center(child: Text('Ордеры не найдены'))
                 : ListView.builder(
+                    controller: _scroll,
                     key: const ValueKey('order-history-list'),
                     itemCount: model.items.length + (model.hasMore ? 1 : 0),
                     itemBuilder: (context, index) {
