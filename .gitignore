@@ -58,6 +58,7 @@ gitlog.txt
 /docs/l5/
 /output/pdf/
 /output/docx/
+/integration_test/report_test.dart
 
 # Локальное состояние сервера
 /server/.dart_tool/
